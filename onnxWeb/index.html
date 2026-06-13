@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="de">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WasteVision AI</title>
+  <link rel="stylesheet" href="./src/styles.css" />
+  <script type="module" src="./src/main.js"></script>
+</head>
+
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button id="menuToggle" class="icon-btn" aria-label="Menü öffnen">☰</button>
+
+        <div class="brand">
+          <div class="brand-logo">WV</div>
+          <div>
+            <h1>WasteVision AI</h1>
+            <p>Müllerkennung mit ONNX Runtime Web</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <span class="status-pill">Demo System</span>
+      </div>
+    </header>
+
+    <aside id="drawer" class="drawer">
+      <div class="drawer-header">
+        <h2>Menü</h2>
+        <button id="menuClose" class="icon-btn" aria-label="Menü schließen">✕</button>
+      </div>
+
+      <nav class="drawer-nav">
+        <button class="drawer-link active" data-page="home">Home</button>
+        <button class="drawer-link" data-page="gallery">Bilder</button>
+        <button class="drawer-link" data-page="docs">Dokumentation</button>
+        <button class="drawer-link" data-page="requests">Anfragen</button>
+        <button class="drawer-link" data-page="stats">Statistik</button>
+      </nav>
+    </aside>
+
+    <div id="drawerBackdrop" class="drawer-backdrop"></div>
+
+    <main class="page-wrap">
+      <!-- HOME -->
+      <section class="page active" id="page-home">
+        <section class="hero-card">
+          <div class="hero-copy">
+            <span class="eyebrow">Smart Waste Detection</span>
+            <h2>Erkenne Bio, Glas, Metall, Papier und mehr direkt im Browser</h2>
+            <p>
+              Lade ein Bild hoch, nutze ein Beispielbild, verwende ein Demo-Video
+              oder aktiviere die Kamera. Die Analyse läuft direkt im Browser und
+              zeigt erkannte Objekte mit Bounding Boxes.
+            </p>
+
+            <div class="hero-actions">
+              <button id="loadBtn" class="primary-btn">Modell laden</button>
+              <button id="runBtn" class="secondary-btn" disabled>Analyse starten</button>
+              <button id="startCameraBtn" class="secondary-btn">Kamera starten</button>
+              <button id="stopCameraBtn" class="secondary-btn" disabled>Kamera stoppen</button>
+            </div>
+
+            <div class="camera-select-row">
+              <label for="cameraSelect">Kamera auswählen:</label>
+              <select id="cameraSelect">
+                <option value="">Automatisch auswählen</option>
+              </select>
+              <button id="refreshCameraListBtn" class="secondary-btn" type="button">
+                Kameras aktualisieren
+              </button>
+            </div>
+          </div>
+
+          <div class="hero-side">
+            <div class="quick-card">
+              <span>Status</span>
+              <pre id="status">Bereit.</pre>
+            </div>
+          </div>
+        </section>
+
+        <section class="home-grid">
+          <article class="panel">
+            <div class="panel-head">
+              <h3>Bild- und Videoanalyse</h3>
+            </div>
+
+            <div class="upload-row">
+              <label class="upload-box" for="imageUpload">
+                <input type="file" id="imageUpload" accept="image/*" />
+                <span>Bild hochladen</span>
+              </label>
+
+              <label class="upload-box" for="videoUpload">
+                <input type="file" id="videoUpload" accept="video/*" />
+                <span>Video hochladen</span>
+              </label>
+
+              <button class="secondary-btn" data-page-jump="gallery">
+                Beispielbilder öffnen
+              </button>
+            </div>
+
+            <div class="preview-wrap">
+              <div class="preview-stage">
+                <video id="cameraVideo" autoplay playsinline muted></video>
+                <video id="uploadedVideo" controls muted playsinline style="display:none;"></video>
+                <img id="previewImage" alt="Vorschau" />
+                <canvas id="overlayCanvas"></canvas>
+              </div>
+              <p id="previewHint">Noch kein Bild oder Video ausgewählt.</p>
+            </div>
+          </article>
+
+          <article class="panel side-panel">
+            <div class="panel-head">
+              <h3>Modellinfos</h3>
+            </div>
+
+            <div class="info-block">
+              <h4>Session</h4>
+              <pre id="sessionInfo">Noch kein Modell geladen.</pre>
+            </div>
+
+            <div class="info-block">
+              <h4>Preprocessing</h4>
+              <pre id="preprocessInfo">Noch kein Bild vorbereitet.</pre>
+            </div>
+          </article>
+        </section>
+
+        <section class="results-section">
+          <div class="section-head">
+            <h3>Erkennungsergebnisse</h3>
+          </div>
+
+          <div id="summaryCards" class="summary-cards">
+            <div class="summary-card empty-card">
+              <span>Noch keine Analyse ausgeführt.</span>
+            </div>
+          </div>
+
+          <div class="results-grid">
+            <article class="panel">
+              <div class="panel-head">
+                <h3>Detektionen</h3>
+              </div>
+              <pre id="detectionsList">Noch keine Erkennung ausgeführt.</pre>
+            </article>
+
+            <article class="panel">
+              <div class="panel-head">
+                <h3>Rohdaten</h3>
+              </div>
+              <pre id="result">Noch keine Inferenz ausgeführt.</pre>
+            </article>
+          </div>
+        </section>
+      </section>
+
+      <!-- BILDER -->
+      <section class="page" id="page-gallery">
+        <section class="section-head">
+          <h2>Beispielbilder</h2>
+          <p>Wähle ein Bild aus, um es direkt auf der Startseite zu analysieren.</p>
+        </section>
+
+        <div class="gallery-grid">
+          <img src="/images/sample-1.jpg" alt="Sample 1" class="gallery-thumb" />
+          <img src="/images/sample-2.jpg" alt="Sample 2" class="gallery-thumb" />
+          <img src="/images/sample-3.jpg" alt="Sample 3" class="gallery-thumb" />
+          <img src="/images/sample-4.jpg" alt="Sample 4" class="gallery-thumb" />
+          <img src="/images/sample-5.jpg" alt="Sample 5" class="gallery-thumb" />
+          <img src="/images/hero-ai.jpg" alt="Hero Sample" class="gallery-thumb" />
+        </div>
+      </section>
+
+      <!-- DOKUMENTATION -->
+      <section class="page" id="page-docs">
+        <section class="section-head">
+          <h2>Dokumentation</h2>
+          <p>Technischer Überblick über Aufbau, Ablauf und Funktionen des Demo-Systems.</p>
+        </section>
+
+        <div class="results-grid">
+          <article class="panel">
+            <div class="panel-head">
+              <h3>Projektüberblick</h3>
+            </div>
+            <p>
+              <strong>WasteVision AI</strong> ist ein webbasiertes Demonstratorsystem zur
+              Erkennung und Klassifikation von Abfallobjekten. Die Anwendung nutzt ein
+              YOLO-basiertes ONNX-Modell direkt im Browser, um Bilder und Live-Kameradaten
+              in nahezu Echtzeit auszuwerten.
+            </p>
+            <p>
+              Ziel des Projekts ist es, eine verständliche und praxisnahe Grundlage für
+              intelligente Müllerkennung zu schaffen und perspektivisch eine Anbindung an
+              weiterführende Systeme wie Statistik, Datenpersistenz und Recyclingprozesse
+              zu ermöglichen.
+            </p>
+          </article>
+
+          <article class="panel">
+            <div class="panel-head">
+              <h3>Zentrale Funktionen</h3>
+            </div>
+            <ul class="nice-list">
+              <li>Objekterkennung und Klassifikation auf Basis eines YOLO-ONNX-Modells</li>
+              <li>Auswertung von hochgeladenen Bildern, Videos und Galeriebeispielen</li>
+              <li>Optionaler Live-Kameramodus für kontinuierliche Analyse</li>
+              <li>Visualisierung erkannter Objekte über Canvas-Overlay</li>
+              <li>Speicherung erkannter Klassen für Statistik und Auswertung</li>
+              <li>Darstellung aggregierter Erkennungsdaten auf der Statistikseite</li>
+            </ul>
+          </article>
+        </div>
+
+        <div class="results-grid">
+          <article class="panel">
+            <div class="panel-head">
+              <h3>Systemarchitektur</h3>
+            </div>
+
+            <div class="summary-cards">
+              <div class="summary-card">
+                <span>Frontend</span>
+                <strong>Vite + JavaScript</strong>
+                <span>Benutzeroberfläche und Navigation</span>
+              </div>
+
+              <div class="summary-card">
+                <span>Inference</span>
+                <strong>ONNX Runtime Web</strong>
+                <span>Modellausführung direkt im Browser</span>
+              </div>
+
+              <div class="summary-card">
+                <span>Modell</span>
+                <strong>YOLO ONNX</strong>
+                <span>Erkennung und Klassifikation von Abfallobjekten</span>
+              </div>
+
+              <div class="summary-card">
+                <span>Visualisierung</span>
+                <strong>Canvas Overlay</strong>
+                <span>Bounding Boxes und Konfidenzen</span>
+              </div>
+            </div>
+          </article>
+
+          <article class="panel">
+            <div class="panel-head">
+              <h3>Erkannte Klassen</h3>
+            </div>
+            <ul class="nice-list">
+              <li><strong>Bio</strong> – organische Abfälle</li>
+              <li><strong>Cardboard</strong> – Karton und Pappe</li>
+              <li><strong>Glass</strong> – Glasobjekte</li>
+              <li><strong>Metal</strong> – Metallabfälle</li>
+              <li><strong>Paper</strong> – Papierprodukte</li>
+              <li><strong>Plastic</strong> – Kunststoffobjekte</li>
+            </ul>
+          </article>
+        </div>
+
+        <div class="results-grid">
+          <article class="panel">
+            <div class="panel-head">
+              <h3>Verarbeitungsablauf</h3>
+            </div>
+            <ol class="nice-list">
+              <li>Auswahl einer Bild-, Video- oder Live-Kameraquelle</li>
+              <li>Vorverarbeitung der Eingabedaten auf Modellgröße</li>
+              <li>Inference mit ONNX Runtime Web</li>
+              <li>Dekodierung der Modell-Ausgabe und Filterung der Treffer</li>
+              <li>Darstellung der Bounding Boxes und Klassenergebnisse</li>
+              <li>Optionale Speicherung der Erkennungen für statistische Auswertung</li>
+            </ol>
+          </article>
+
+          <article class="panel">
+            <div class="panel-head">
+              <h3>Projektziel</h3>
+            </div>
+            <p>
+              Das System dient als prototypische Grundlage für eine intelligente
+              Abfallerkennung. Im Fokus stehen eine verständliche Demonstration moderner
+              Computer-Vision-Verfahren, die browserbasierte Bereitstellung sowie die
+              Möglichkeit, Erkennungsdaten strukturiert auszuwerten.
+            </p>
+            <p>
+              Langfristig ist eine Erweiterung in Richtung automatisierter Sortierprozesse,
+              eingebetteter Systeme und statistischer Prozessüberwachung denkbar.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <!-- ANFRAGEN -->
+      <section class="page" id="page-requests">
+        <section class="section-head">
+          <h2>Anfragen</h2>
+          <p>Demo-Seite für Projektanfragen und Use Cases.</p>
+        </section>
+
+        <div class="results-grid">
+          <article class="panel">
+            <div class="panel-head">
+              <h3>Projektanfrage</h3>
+            </div>
+
+            <form class="request-form">
+              <input type="text" placeholder="Name" />
+              <input type="email" placeholder="E-Mail" />
+              <input type="text" placeholder="Unternehmen" />
+              <textarea rows="6" placeholder="Beschreibe dein Projekt..."></textarea>
+              <button type="button" class="primary-btn">Anfrage senden</button>
+            </form>
+          </article>
+
+          <article class="panel">
+            <div class="panel-head">
+              <h3>Demo-Hinweis</h3>
+            </div>
+            <p class="muted-text">
+              Diese Seite ist als Showcase gedacht und kann später an echte
+              Backends oder Kontaktformulare angebunden werden.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <!-- STATISTIK -->
+      <section class="page" id="page-stats"></section>
+    </main>
+  </div>
+</body>
+
+</html>
